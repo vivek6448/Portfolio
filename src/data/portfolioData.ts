@@ -82,7 +82,7 @@ export interface Project {
   type: "Frontend" | "Fullstack"
   stack: string[]
   live: string
-  github: string
+  github?: string
   description: string
   highlights: string[]
   image?: string
@@ -94,7 +94,6 @@ export const projects: Project[] = [
     type: "Fullstack",
     stack: ["React.js", "Vite", "Supabase", "Tailwind CSS"],
     live: "https://dot-knot.vercel.app",
-    github: "https://github.com/vivek6448/DotKnot",
     image: "/projects/dotknot.webp",
     description:
       "A production e-commerce storefront for DotKnot, an embroidered-apparel brand — built end-to-end as a freelance engagement for a real client, from product catalog to cart and checkout.",

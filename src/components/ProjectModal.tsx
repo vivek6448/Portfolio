@@ -100,14 +100,16 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                 >
                   <FaExternalLinkAlt /> Live Demo
                 </a>
-                <a
-                  href={project.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium text-white hover:border-accent/50 hover:text-accent transition-colors"
-                >
-                  <FaGithub /> Source Code
-                </a>
+                {project.github && (
+                  <a
+                    href={project.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium text-white hover:border-accent/50 hover:text-accent transition-colors"
+                  >
+                    <FaGithub /> Source Code
+                  </a>
+                )}
               </div>
             </div>
           </motion.div>

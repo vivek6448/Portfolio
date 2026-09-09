@@ -21,10 +21,12 @@ function ProjectCardContent({ project }: { project: Project }) {
       <div className="flex justify-between items-start mb-4">
         <h3 className="text-white font-bold text-lg sm:text-xl"><W text={project.title} /></h3>
         <div className="flex gap-3 text-gray-500 shrink-0 ml-2">
-          <a href={project.github} target="_blank" rel="noreferrer"
-            className="hover:text-white transition-colors" aria-label="GitHub">
-            <FaGithub />
-          </a>
+          {project.github && (
+            <a href={project.github} target="_blank" rel="noreferrer"
+              className="hover:text-white transition-colors" aria-label="GitHub">
+              <FaGithub />
+            </a>
+          )}
           <a href={project.live} target="_blank" rel="noreferrer"
             className="hover:text-accent transition-colors" aria-label="Live demo">
             <FaExternalLinkAlt />
