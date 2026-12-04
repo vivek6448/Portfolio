@@ -23,7 +23,10 @@ const SRCSET_DESKTOP = `${bg960} 960w, ${bg1280} 1280w, ${bg1920} 1920w, ${bg256
 const SRCSET_TABLET = `${bgTablet1024} 1024w, ${bgTablet1668} 1668w`
 const SRCSET_MOBILE = `${bgMobile480} 480w, ${bgMobile780} 780w`
 
-export default function StaticBackdrop() {
+// `onReady` fires once the chosen image has loaded (or failed — the preloader
+// shouldn't wait on a broken image). The ref check covers an image that was
+// already complete from cache before React attached onLoad.
+export default function StaticBackdrop({ onReady }: { onReady?: () => void }) {
   return (
     <picture>
       {/* Order matters: the first matching <source> wins. */}
@@ -37,6 +40,11 @@ export default function StaticBackdrop() {
         sizes="100vw"
         decoding="async"
         fetchPriority="high"
+        ref={img => {
+          if (img?.complete) onReady?.()
+        }}
+        onLoad={onReady}
+        onError={onReady}
         className="fixed inset-0 z-0 h-full w-full object-cover pointer-events-none select-none"
       />
     </picture>

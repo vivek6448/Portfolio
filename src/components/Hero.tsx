@@ -12,7 +12,9 @@ const skillsMid = Math.ceil(allSkills.length / 2)
 const skillsRowA = allSkills.slice(0, skillsMid)
 const skillsRowB = allSkills.slice(skillsMid)
 
-export default function Hero() {
+// `introReady` is false while the preloader still covers the page — the name
+// scramble waits for it so it plays where it can actually be seen.
+export default function Hero({ introReady = true }: { introReady?: boolean }) {
   const reduced = usePrefersReducedMotion()
 
   // Mobile: content starts right under the navbar and the hero is only as
@@ -22,7 +24,7 @@ export default function Hero() {
       {/* Location / availability — on mobile it flows directly under the
           navbar, above the name; from md up it's pinned under the navbar. */}
       <p
-        className="relative mb-4 md:mb-0 md:absolute md:top-36 md:left-6 lg:left-10 md:right-4 z-10 text-accent text-[10px] min-[380px]:text-xs sm:text-sm font-medium tracking-[0.2em] sm:tracking-[0.3em] uppercase"
+        className="relative mb-[50px] md:mb-0 md:absolute md:top-36 md:left-6 lg:left-10 md:right-4 z-10 text-accent text-[10px] min-[380px]:text-xs sm:text-sm font-medium tracking-[0.2em] sm:tracking-[0.3em] uppercase"
       >
         — {personalInfo.location} · Available for work
       </p>
@@ -36,6 +38,7 @@ export default function Hero() {
             <DecryptedText
               text={personalInfo.name}
               speed={40}
+              start={introReady}
               className="text-white"
               encryptedClassName="text-gray-600"
             />

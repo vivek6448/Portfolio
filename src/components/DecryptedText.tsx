@@ -19,9 +19,17 @@ interface DecryptedTextProps {
   speed?: number
   className?: string
   encryptedClassName?: string
+  /** Hold the effect until true (e.g. while a preloader covers the page). */
+  start?: boolean
 }
 
-export default function DecryptedText({ text, speed = 50, className = '', encryptedClassName = '' }: DecryptedTextProps) {
+export default function DecryptedText({
+  text,
+  speed = 50,
+  className = '',
+  encryptedClassName = '',
+  start = true,
+}: DecryptedTextProps) {
   const ref = useRef<HTMLSpanElement>(null)
   const [display, setDisplay] = useState(text)
   // null = idle (plain text); a number = characters revealed so far.
@@ -29,7 +37,7 @@ export default function DecryptedText({ text, speed = 50, className = '', encryp
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || !start) return
 
     let timer: ReturnType<typeof setInterval> | undefined
     const observer = new IntersectionObserver(
@@ -58,7 +66,7 @@ export default function DecryptedText({ text, speed = 50, className = '', encryp
       observer.disconnect()
       clearInterval(timer)
     }
-  }, [text, speed])
+  }, [text, speed, start])
 
   return (
     <span ref={ref} style={{ display: 'inline-block', whiteSpace: 'pre-wrap' }}>
