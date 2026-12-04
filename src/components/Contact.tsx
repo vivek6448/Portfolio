@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import emailjs from '@emailjs/browser'
-import { motion } from 'framer-motion'
 import { personalInfo } from '../data/portfolioData'
 import { SectionHeading } from './About'
 import { FaEnvelope, FaLinkedin, FaGithub, FaCopy, FaCheck } from 'react-icons/fa'
@@ -58,14 +57,7 @@ export default function Contact() {
         <div className="grid md:grid-cols-2 gap-8 md:gap-10 mt-10 md:mt-12">
 
           {/* ── Form ── */}
-          <motion.form
-            onSubmit={handleSubmit}
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="flex flex-col gap-4"
-          >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {(['name', 'email'] as const).map(field => (
               <input
                 key={field}
@@ -94,16 +86,10 @@ export default function Contact() {
             >
               {buttonLabel}
             </button>
-          </motion.form>
+          </form>
 
           {/* ── Contact Info ── */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="flex flex-col gap-4 justify-center"
-          >
+          <div className="flex flex-col gap-4 justify-center">
             <p className="text-gray-400 text-sm leading-relaxed mb-2">
               I'm currently open to new opportunities. Whether you have a question or just
               want to say hi, my inbox is always open!
@@ -123,7 +109,8 @@ export default function Contact() {
               <button
                 onClick={copyEmail}
                 title="Copy email"
-                className="shrink-0 p-2 rounded-full border border-accent/30 bg-accent/5 text-accent hover:border-accent/60 hover:bg-accent/10 hover:text-accent-soft transition-colors duration-200"
+                aria-label={copied ? 'Email copied' : 'Copy email address'}
+                className="shrink-0 p-3 rounded-full border border-accent/30 bg-accent/5 text-accent hover:border-accent/60 hover:bg-accent/10 hover:text-accent-soft transition-colors duration-200"
               >
                 {copied
                   ? <FaCheck className="text-accent" size={13} />
@@ -151,7 +138,7 @@ export default function Contact() {
               <span className="text-lg"><FaGithub /></span>
               <span className="text-sm">GitHub</span>
             </a>
-          </motion.div>
+          </div>
 
         </div>
       </div>

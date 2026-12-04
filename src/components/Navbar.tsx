@@ -18,17 +18,12 @@ const socialItems = [
 export default function Navbar() {
   return (
     <StaggeredMenu
-      position="right"
       items={menuItems}
       socialItems={socialItems}
-      displaySocials
-      displayItemNumbering
-      isFixed
       logoText={personalInfo.name}
       onLogoClick={() => document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' })}
       menuButtonColor="#ffffff"
       openMenuButtonColor="#111111"
-      changeMenuColorOnOpen
       colors={['#1a0f0d', '#e2452b']}
       accentColor="#e2452b"
     />

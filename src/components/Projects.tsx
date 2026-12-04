@@ -103,13 +103,6 @@ export default function Projects() {
           <div className="mt-10 md:mt-12">
             <MagicBento
               items={bentoItems}
-              textAutoHide
-              enableStars
-              enableSpotlight
-              enableBorderGlow
-              enableTilt
-              enableMagnetism
-              clickEffect
               spotlightRadius={300}
               particleCount={10}
               glowColor="226, 69, 43"

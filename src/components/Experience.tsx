@@ -1,12 +1,8 @@
-import { motion } from 'framer-motion'
 import { experiences } from '../data/portfolioData'
 import { SectionHeading } from './About'
 import { W } from './GlowText'
-import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 
 export default function Experience() {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
   return (
     <section className="py-16 md:py-24 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
@@ -17,14 +13,7 @@ export default function Experience() {
 
           <div className="flex flex-col gap-8 md:gap-10">
             {experiences.map((exp, i) => (
-              <motion.div
-                key={i}
-                initial={prefersReducedMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.5, delay: prefersReducedMotion ? 0 : i * 0.15 }}
-                viewport={{ once: true }}
-                className="md:pl-16 relative"
-              >
+              <div key={i} className="md:pl-16 relative">
                 <div className="hidden md:block absolute left-4 top-6 w-4 h-4 rounded-full bg-accent border-2 border-bg shadow-lg shadow-accent/50" />
 
                 <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-accent/20 transition-all duration-300">
@@ -52,7 +41,7 @@ export default function Experience() {
                     ))}
                   </ul>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>

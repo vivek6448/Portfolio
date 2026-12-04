@@ -1,432 +1,87 @@
-// Ported from https://reactbits.dev (DecryptedText-JS-CSS) to TypeScript.
-// Registry dependency is the "motion" package, which is the same library as
-// the "framer-motion" this project already depends on (post-rename) — import
-// from framer-motion instead of adding a duplicate package.
-import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
-import { motion, type HTMLMotionProps } from 'framer-motion'
+// Scramble-then-reveal text effect, adapted from reactbits.dev DecryptedText
+// and trimmed to the one mode this site uses: reveal left-to-right, one
+// character every `speed` ms, once, the first time the text scrolls into view.
+import { useEffect, useRef, useState } from 'react'
 
-const styles = {
-  wrapper: {
-    display: 'inline-block',
-    whiteSpace: 'pre-wrap',
-  },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    padding: 0,
-    margin: '-1px',
-    overflow: 'hidden',
-    clip: 'rect(0,0,0,0)',
-    border: 0,
-  },
-} as const
+const CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()_+'
 
-type RevealDirection = 'start' | 'end' | 'center'
-type AnimateOn = 'hover' | 'click' | 'view' | 'inViewHover'
-type ClickMode = 'once' | 'toggle'
-
-interface DecryptedTextProps extends Omit<HTMLMotionProps<'span'>, 'children'> {
-  text: string
-  speed?: number
-  maxIterations?: number
-  sequential?: boolean
-  revealDirection?: RevealDirection
-  useOriginalCharsOnly?: boolean
-  characters?: string
-  className?: string
-  parentClassName?: string
-  encryptedClassName?: string
-  animateOn?: AnimateOn
-  clickMode?: ClickMode
+function scramble(text: string, revealed: number) {
+  let out = ''
+  for (let i = 0; i < text.length; i++) {
+    out += i < revealed || text[i] === ' ' ? text[i] : CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]
+  }
+  return out
 }
 
-export default function DecryptedText({
-  text,
-  speed = 50,
-  maxIterations = 10,
-  sequential = false,
-  revealDirection = 'start',
-  useOriginalCharsOnly = false,
-  characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()_+',
-  className = '',
-  parentClassName = '',
-  encryptedClassName = '',
-  animateOn = 'hover',
-  clickMode = 'once',
-  ...props
-}: DecryptedTextProps) {
-  const [displayText, setDisplayText] = useState(() => {
-    if (animateOn !== 'click') return text
-    // Mirrors shuffleText/availableChars below, inlined: those are defined via
-    // hooks further down and aren't available yet inside this lazy initializer.
-    const chars = useOriginalCharsOnly
-      ? Array.from(new Set(text.split(''))).filter(char => char !== ' ')
-      : characters.split('')
-    return text
-      .split('')
-      .map(char => (char === ' ' ? ' ' : chars[Math.floor(Math.random() * chars.length)]))
-      .join('')
-  })
-  const [isAnimating, setIsAnimating] = useState(false)
-  const [revealedIndices, setRevealedIndices] = useState<Set<number>>(new Set())
-  const [hasAnimated, setHasAnimated] = useState(false)
-  const [isDecrypted, setIsDecrypted] = useState(animateOn !== 'click')
-  const [direction, setDirection] = useState<'forward' | 'reverse'>('forward')
-  // Tracks the animateOn/text this component last synced state for, so the
-  // reset-on-change block below (after encryptInstantly is defined) can tell
-  // a genuine prop change from a same-render re-invocation.
-  const [prevAnimateOn, setPrevAnimateOn] = useState(animateOn)
-  const [prevText, setPrevText] = useState(text)
+interface DecryptedTextProps {
+  text: string
+  /** Milliseconds per revealed character. */
+  speed?: number
+  className?: string
+  encryptedClassName?: string
+}
 
-  const containerRef = useRef<HTMLSpanElement>(null)
-  const orderRef = useRef<number[]>([])
-  const pointerRef = useRef(0)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
-  const availableChars = useMemo(() => {
-    return useOriginalCharsOnly
-      ? Array.from(new Set(text.split(''))).filter(char => char !== ' ')
-      : characters.split('')
-  }, [useOriginalCharsOnly, text, characters])
-
-  const shuffleText = useCallback(
-    (originalText: string, currentRevealed: Set<number>) => {
-      return originalText
-        .split('')
-        .map((_char, i) => {
-          if (originalText[i] === ' ') return ' '
-          if (currentRevealed.has(i)) return originalText[i]
-          return availableChars[Math.floor(Math.random() * availableChars.length)]
-        })
-        .join('')
-    },
-    [availableChars]
-  )
-
-  const computeOrder = useCallback(
-    (len: number) => {
-      const order: number[] = []
-      if (len <= 0) return order
-      if (revealDirection === 'start') {
-        for (let i = 0; i < len; i++) order.push(i)
-        return order
-      }
-      if (revealDirection === 'end') {
-        for (let i = len - 1; i >= 0; i--) order.push(i)
-        return order
-      }
-      // center
-      const middle = Math.floor(len / 2)
-      let offset = 0
-      while (order.length < len) {
-        if (offset % 2 === 0) {
-          const idx = middle + offset / 2
-          if (idx >= 0 && idx < len) order.push(idx)
-        } else {
-          const idx = middle - Math.ceil(offset / 2)
-          if (idx >= 0 && idx < len) order.push(idx)
-        }
-        offset++
-      }
-      return order.slice(0, len)
-    },
-    [revealDirection]
-  )
-
-  const fillAllIndices = useCallback(() => {
-    const s = new Set<number>()
-    for (let i = 0; i < text.length; i++) s.add(i)
-    return s
-  }, [text])
-
-  const removeRandomIndices = useCallback((set: Set<number>, count: number) => {
-    const arr = Array.from(set)
-    for (let i = 0; i < count && arr.length > 0; i++) {
-      const idx = Math.floor(Math.random() * arr.length)
-      arr.splice(idx, 1)
-    }
-    return new Set(arr)
-  }, [])
-
-  const encryptInstantly = useCallback(() => {
-    const emptySet = new Set<number>()
-    setRevealedIndices(emptySet)
-    setDisplayText(shuffleText(text, emptySet))
-    setIsDecrypted(false)
-  }, [text, shuffleText])
-
-  // Resets display state when `animateOn`/`text` actually change (not on
-  // mount — the initial state above already accounts for that). Adjusting
-  // state during render like this, gated on a prev-value comparison, avoids
-  // the extra render pass (and the visible flash) that doing this in a
-  // useEffect would cause: https://react.dev/learn/you-might-not-need-an-effect
-  if (animateOn !== prevAnimateOn || text !== prevText) {
-    setPrevAnimateOn(animateOn)
-    setPrevText(text)
-    if (animateOn === 'click') {
-      encryptInstantly()
-    } else {
-      setDisplayText(text)
-      setIsDecrypted(true)
-    }
-    setRevealedIndices(new Set())
-    setDirection('forward')
-  }
-
-  const triggerDecrypt = useCallback(() => {
-    if (sequential) {
-      orderRef.current = computeOrder(text.length)
-      pointerRef.current = 0
-      setRevealedIndices(new Set())
-    } else {
-      setRevealedIndices(new Set())
-    }
-    setDirection('forward')
-    setIsAnimating(true)
-  }, [sequential, computeOrder, text.length])
-
-  const triggerReverse = useCallback(() => {
-    if (sequential) {
-      // compute forward order then reverse it: we'll remove indices in that order
-      orderRef.current = computeOrder(text.length).slice().reverse()
-      pointerRef.current = 0
-      setRevealedIndices(fillAllIndices()) // start fully revealed
-      setDisplayText(shuffleText(text, fillAllIndices()))
-    } else {
-      // non-seq: start from fully revealed as well
-      setRevealedIndices(fillAllIndices())
-      setDisplayText(shuffleText(text, fillAllIndices()))
-    }
-    setDirection('reverse')
-    setIsAnimating(true)
-  }, [sequential, computeOrder, fillAllIndices, shuffleText, text])
+export default function DecryptedText({ text, speed = 50, className = '', encryptedClassName = '' }: DecryptedTextProps) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [display, setDisplay] = useState(text)
+  // null = idle (plain text); a number = characters revealed so far.
+  const [revealed, setRevealed] = useState<number | null>(null)
 
   useEffect(() => {
-    if (!isAnimating) return
+    const el = ref.current
+    if (!el) return
 
-    let currentIteration = 0
-
-    const getNextIndex = (revealedSet: Set<number>) => {
-      const textLength = text.length
-      switch (revealDirection) {
-        case 'start':
-          return revealedSet.size
-        case 'end':
-          return textLength - 1 - revealedSet.size
-        case 'center': {
-          const middle = Math.floor(textLength / 2)
-          const offset = Math.floor(revealedSet.size / 2)
-          const nextIndex = revealedSet.size % 2 === 0 ? middle + offset : middle - offset - 1
-
-          if (nextIndex >= 0 && nextIndex < textLength && !revealedSet.has(nextIndex)) {
-            return nextIndex
+    let timer: ReturnType<typeof setInterval> | undefined
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        let count = 0
+        setRevealed(0)
+        timer = setInterval(() => {
+          count++
+          if (count > text.length) {
+            clearInterval(timer)
+            setRevealed(null)
+            setDisplay(text)
+            return
           }
-
-          for (let i = 0; i < textLength; i++) {
-            if (!revealedSet.has(i)) return i
-          }
-          return 0
-        }
-        default:
-          return revealedSet.size
-      }
-    }
-
-    intervalRef.current = setInterval(() => {
-      setRevealedIndices(prevRevealed => {
-        if (sequential) {
-          // Forward
-          if (direction === 'forward') {
-            if (prevRevealed.size < text.length) {
-              const nextIndex = getNextIndex(prevRevealed)
-              const newRevealed = new Set(prevRevealed)
-              newRevealed.add(nextIndex)
-              setDisplayText(shuffleText(text, newRevealed))
-              return newRevealed
-            } else {
-              if (intervalRef.current) clearInterval(intervalRef.current)
-              setIsAnimating(false)
-              setIsDecrypted(true)
-              return prevRevealed
-            }
-          }
-          // Reverse
-          if (direction === 'reverse') {
-            if (pointerRef.current < orderRef.current.length) {
-              const idxToRemove = orderRef.current[pointerRef.current++]
-              const newRevealed = new Set(prevRevealed)
-              newRevealed.delete(idxToRemove)
-              setDisplayText(shuffleText(text, newRevealed))
-              if (newRevealed.size === 0) {
-                if (intervalRef.current) clearInterval(intervalRef.current)
-                setIsAnimating(false)
-                setIsDecrypted(false)
-              }
-              return newRevealed
-            } else {
-              if (intervalRef.current) clearInterval(intervalRef.current)
-              setIsAnimating(false)
-              setIsDecrypted(false)
-              return prevRevealed
-            }
-          }
-        } else {
-          // Non-Sequential
-          if (direction === 'forward') {
-            setDisplayText(shuffleText(text, prevRevealed))
-            currentIteration++
-            if (currentIteration >= maxIterations) {
-              if (intervalRef.current) clearInterval(intervalRef.current)
-              setIsAnimating(false)
-              setDisplayText(text)
-              setIsDecrypted(true)
-            }
-            return prevRevealed
-          }
-
-          // Non-Sequential Reverse
-          if (direction === 'reverse') {
-            let currentSet = prevRevealed
-            if (currentSet.size === 0) {
-              currentSet = fillAllIndices()
-            }
-            const removeCount = Math.max(1, Math.ceil(text.length / Math.max(1, maxIterations)))
-            const nextSet = removeRandomIndices(currentSet, removeCount)
-            setDisplayText(shuffleText(text, nextSet))
-            currentIteration++
-            if (nextSet.size === 0 || currentIteration >= maxIterations) {
-              if (intervalRef.current) clearInterval(intervalRef.current)
-              setIsAnimating(false)
-              setIsDecrypted(false)
-              // ensure final scrambled state
-              setDisplayText(shuffleText(text, new Set()))
-              return new Set()
-            }
-            return nextSet
-          }
-        }
-        return prevRevealed
-      })
-    }, speed)
+          setRevealed(count)
+          setDisplay(scramble(text, count))
+        }, speed)
+      },
+      { threshold: 0.1 }
+    )
+    observer.observe(el)
 
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current)
+      observer.disconnect()
+      clearInterval(timer)
     }
-  }, [
-    isAnimating,
-    text,
-    speed,
-    maxIterations,
-    sequential,
-    revealDirection,
-    shuffleText,
-    direction,
-    fillAllIndices,
-    removeRandomIndices,
-    characters,
-    useOriginalCharsOnly,
-  ])
-
-  /* Click Behaviour */
-  const handleClick = () => {
-    if (animateOn !== 'click') return
-
-    if (clickMode === 'once') {
-      if (isDecrypted) return
-      setDirection('forward')
-      triggerDecrypt()
-    }
-
-    if (clickMode === 'toggle') {
-      if (isDecrypted) {
-        triggerReverse()
-      } else {
-        setDirection('forward')
-        triggerDecrypt()
-      }
-    }
-  }
-
-  /* Hover Behaviour */
-  const triggerHoverDecrypt = useCallback(() => {
-    if (isAnimating) return
-
-    setRevealedIndices(new Set())
-    setIsDecrypted(false)
-    setDisplayText(text)
-    setDirection('forward')
-    setIsAnimating(true)
-  }, [isAnimating, text])
-
-  const resetToPlainText = useCallback(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current)
-    setIsAnimating(false)
-    setRevealedIndices(new Set())
-    setDisplayText(text)
-    setIsDecrypted(true)
-    setDirection('forward')
-  }, [text])
-
-  /* View Observer */
-  useEffect(() => {
-    if (animateOn !== 'view' && animateOn !== 'inViewHover') return
-
-    const observerCallback = (entries: IntersectionObserverEntry[]) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting && !hasAnimated) {
-          triggerDecrypt()
-          setHasAnimated(true)
-        }
-      })
-    }
-
-    const observerOptions = {
-      root: null,
-      rootMargin: '0px',
-      threshold: 0.1,
-    }
-
-    const observer = new IntersectionObserver(observerCallback, observerOptions)
-    const currentRef = containerRef.current
-    if (currentRef) {
-      observer.observe(currentRef)
-    }
-
-    return () => {
-      if (currentRef) {
-        observer.unobserve(currentRef)
-      }
-    }
-  }, [animateOn, hasAnimated, triggerDecrypt])
-
-  const animateProps =
-    animateOn === 'hover' || animateOn === 'inViewHover'
-      ? {
-          onMouseEnter: triggerHoverDecrypt,
-          onMouseLeave: resetToPlainText,
-        }
-      : animateOn === 'click'
-        ? {
-            onClick: handleClick,
-          }
-        : {}
+  }, [text, speed])
 
   return (
-    <motion.span className={parentClassName} ref={containerRef} style={styles.wrapper} {...animateProps} {...props}>
-      <span style={styles.srOnly}>{displayText}</span>
-
+    <span ref={ref} style={{ display: 'inline-block', whiteSpace: 'pre-wrap' }}>
+      <span className="sr-only">{text}</span>
+      {/* Layout always uses the real characters; a scrambled glyph is painted
+          on top without taking space. Random glyphs have different widths, so
+          letting them into the flow would nudge every following letter each
+          tick — which Lighthouse counts as layout shift (CLS). */}
       <span aria-hidden="true">
-        {displayText.split('').map((char, index) => {
-          const isRevealedOrDone = revealedIndices.has(index) || (!isAnimating && isDecrypted)
-
+        {text.split('').map((char, i) => {
+          const shown = display[i] ?? char
+          const cls = revealed === null || i < revealed ? className : encryptedClassName
+          if (shown === char) {
+            return <span key={i} className={cls}>{char}</span>
+          }
           return (
-            <span key={index} className={isRevealedOrDone ? className : encryptedClassName}>
-              {char}
+            <span key={i} className={`relative ${cls}`}>
+              <span className="invisible">{char}</span>
+              <span className="absolute left-1/2 top-0 -translate-x-1/2">{shown}</span>
             </span>
           )
         })}
       </span>
-    </motion.span>
+    </span>
   )
 }

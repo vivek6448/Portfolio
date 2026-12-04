@@ -162,10 +162,6 @@
   z-index: 1;
 }
 
-.magic-bento-card--border-glow:hover::after {
-  opacity: 1;
-}
-
 .magic-bento-card--border-glow:hover {
   box-shadow:
     0 4px 20px rgba(0, 0, 0, 0.4),

@@ -1,6 +1,8 @@
-// Ported from https://reactbits.dev (MagicBento-JS-CSS) to TypeScript,
-// with the demo's static cardData replaced by an `items` prop so it can
-// render real content (e.g. featured projects).
+// Adapted from reactbits.dev (MagicBento-JS-CSS) to TypeScript, with the
+// demo's static cardData replaced by an `items` prop so it can render real
+// content (featured projects), and trimmed to the configuration this site
+// uses: particles, spotlight, border glow, tilt, magnetism and click ripple
+// all on (except on small screens), cards always clickable.
 import {
   useRef,
   useEffect,
@@ -14,30 +16,16 @@ import {
 import { gsap } from 'gsap'
 import './MagicBento.css'
 
-const DEFAULT_PARTICLE_COUNT = 12
-const DEFAULT_SPOTLIGHT_RADIUS = 300
-const DEFAULT_GLOW_COLOR = '132, 0, 255'
 const MOBILE_BREAKPOINT = 768
 
 export interface BentoCardData {
   title: string
   description: string
   meta?: string
-  href?: string
-  linkLabel?: string
   image?: string
 }
 
-const DEFAULT_ITEMS: BentoCardData[] = [
-  { title: 'Analytics', description: 'Track user behavior', meta: 'Insights' },
-  { title: 'Dashboard', description: 'Centralized data view', meta: 'Overview' },
-  { title: 'Collaboration', description: 'Work together seamlessly', meta: 'Teamwork' },
-  { title: 'Automation', description: 'Streamline workflows', meta: 'Efficiency' },
-  { title: 'Integration', description: 'Connect favorite tools', meta: 'Connectivity' },
-  { title: 'Security', description: 'Enterprise-grade protection', meta: 'Protection' },
-]
-
-const createParticleElement = (x: number, y: number, color: string = DEFAULT_GLOW_COLOR) => {
+const createParticleElement = (x: number, y: number, color: string) => {
   const el = document.createElement('div')
   el.className = 'particle'
   el.style.cssText = `
@@ -60,8 +48,16 @@ const calculateSpotlightValues = (radius: number) => ({
   fadeDistance: radius * 0.75,
 })
 
-const updateCardGlowProperties = (card: HTMLElement, mouseX: number, mouseY: number, glow: number, radius: number) => {
-  const rect = card.getBoundingClientRect()
+// `rect` is passed in (measured up front by the caller) so a batch of cards
+// can be read first and written second — no read-after-write layout thrash.
+const updateCardGlowProperties = (
+  card: HTMLElement,
+  rect: DOMRect,
+  mouseX: number,
+  mouseY: number,
+  glow: number,
+  radius: number
+) => {
   const relativeX = ((mouseX - rect.left) / rect.width) * 100
   const relativeY = ((mouseY - rect.top) / rect.height) * 100
 
@@ -73,33 +69,23 @@ const updateCardGlowProperties = (card: HTMLElement, mouseX: number, mouseY: num
 
 interface ParticleCardProps {
   children: ReactNode
-  className?: string
-  disableAnimations?: boolean
-  style?: CSSProperties
-  particleCount?: number
-  glowColor?: string
-  enableTilt?: boolean
-  clickEffect?: boolean
-  enableMagnetism?: boolean
-  onClick?: () => void
-  role?: string
-  tabIndex?: number
-  onKeyDown?: (e: ReactKeyboardEvent) => void
+  className: string
+  disableAnimations: boolean
+  style: CSSProperties
+  particleCount: number
+  glowColor: string
+  onClick: () => void
+  onKeyDown: (e: ReactKeyboardEvent) => void
 }
 
 const ParticleCard = ({
   children,
-  className = '',
-  disableAnimations = false,
+  className,
+  disableAnimations,
   style,
-  particleCount = DEFAULT_PARTICLE_COUNT,
-  glowColor = DEFAULT_GLOW_COLOR,
-  enableTilt = true,
-  clickEffect = false,
-  enableMagnetism = false,
+  particleCount,
+  glowColor,
   onClick,
-  role,
-  tabIndex,
   onKeyDown,
 }: ParticleCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null)
@@ -188,78 +174,60 @@ const ParticleCard = ({
       isHoveredRef.current = true
       animateParticles()
 
-      if (enableTilt) {
-        gsap.to(element, {
-          rotateX: 5,
-          rotateY: 5,
-          duration: 0.3,
-          ease: 'power2.out',
-          transformPerspective: 1000,
-        })
-      }
+      gsap.to(element, {
+        rotateX: 5,
+        rotateY: 5,
+        duration: 0.3,
+        ease: 'power2.out',
+        transformPerspective: 1000,
+      })
     }
 
     const handleMouseLeave = () => {
       isHoveredRef.current = false
       clearAllParticles()
 
-      if (enableTilt) {
-        gsap.to(element, {
-          rotateX: 0,
-          rotateY: 0,
-          duration: 0.3,
-          ease: 'power2.out',
-        })
-      }
+      gsap.to(element, {
+        rotateX: 0,
+        rotateY: 0,
+        duration: 0.3,
+        ease: 'power2.out',
+      })
 
-      if (enableMagnetism) {
-        gsap.to(element, {
-          x: 0,
-          y: 0,
-          duration: 0.3,
-          ease: 'power2.out',
-        })
-      }
+      gsap.to(element, {
+        x: 0,
+        y: 0,
+        duration: 0.3,
+        ease: 'power2.out',
+      })
     }
 
+    // Tilt toward the cursor, plus a slight magnetic pull.
     const handleMouseMove = (e: MouseEvent) => {
-      if (!enableTilt && !enableMagnetism) return
-
       const rect = element.getBoundingClientRect()
       const x = e.clientX - rect.left
       const y = e.clientY - rect.top
       const centerX = rect.width / 2
       const centerY = rect.height / 2
 
-      if (enableTilt) {
-        const rotateX = ((y - centerY) / centerY) * -10
-        const rotateY = ((x - centerX) / centerX) * 10
+      gsap.to(element, {
+        rotateX: ((y - centerY) / centerY) * -10,
+        rotateY: ((x - centerX) / centerX) * 10,
+        duration: 0.1,
+        ease: 'power2.out',
+        transformPerspective: 1000,
+      })
 
-        gsap.to(element, {
-          rotateX,
-          rotateY,
-          duration: 0.1,
-          ease: 'power2.out',
-          transformPerspective: 1000,
-        })
-      }
-
-      if (enableMagnetism) {
-        const magnetX = (x - centerX) * 0.05
-        const magnetY = (y - centerY) * 0.05
-
-        magnetismAnimationRef.current = gsap.to(element, {
-          x: magnetX,
-          y: magnetY,
-          duration: 0.3,
-          ease: 'power2.out',
-        })
-      }
+      magnetismAnimationRef.current = gsap.to(element, {
+        x: (x - centerX) * 0.05,
+        y: (y - centerY) * 0.05,
+        duration: 0.3,
+        ease: 'power2.out',
+      })
     }
 
+    // Ripple from the click point.
     const handleClick = (e: MouseEvent) => {
-      if (!clickEffect) return
-
       const rect = element.getBoundingClientRect()
       const x = e.clientX - rect.left
       const y = e.clientY - rect.top
@@ -312,7 +280,7 @@ const ParticleCard = ({
       element.removeEventListener('click', handleClick)
       clearAllParticles()
     }
-  }, [animateParticles, clearAllParticles, disableAnimations, enableTilt, enableMagnetism, clickEffect, glowColor])
+  }, [animateParticles, clearAllParticles, disableAnimations, glowColor])
 
   return (
     <div
@@ -320,8 +288,8 @@ const ParticleCard = ({
       className={`${className} particle-container`}
       style={{ ...style, position: 'relative', overflow: 'hidden' }}
       onClick={onClick}
-      role={role}
-      tabIndex={tabIndex}
+      role="button"
+      tabIndex={0}
       onKeyDown={onKeyDown}
     >
       {children}
@@ -331,23 +299,16 @@ const ParticleCard = ({
 
 interface GlobalSpotlightProps {
   gridRef: RefObject<HTMLDivElement | null>
-  disableAnimations?: boolean
-  enabled?: boolean
-  spotlightRadius?: number
-  glowColor?: string
+  disableAnimations: boolean
+  spotlightRadius: number
+  glowColor: string
 }
 
-const GlobalSpotlight = ({
-  gridRef,
-  disableAnimations = false,
-  enabled = true,
-  spotlightRadius = DEFAULT_SPOTLIGHT_RADIUS,
-  glowColor = DEFAULT_GLOW_COLOR,
-}: GlobalSpotlightProps) => {
+const GlobalSpotlight = ({ gridRef, disableAnimations, spotlightRadius, glowColor }: GlobalSpotlightProps) => {
   const spotlightRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    if (disableAnimations || !gridRef?.current || !enabled) return
+    if (disableAnimations || !gridRef?.current) return
 
     const spotlight = document.createElement('div')
     spotlight.className = 'global-spotlight'
@@ -398,8 +359,10 @@ const GlobalSpotlight = ({
       const { proximity, fadeDistance } = calculateSpotlightValues(spotlightRadius)
       let minDistance = Infinity
 
-      cards.forEach(card => {
-        const cardRect = card.getBoundingClientRect()
+      // Read every card's rect before writing any styles.
+      const rects = Array.from(cards, card => card.getBoundingClientRect())
+      cards.forEach((card, i) => {
+        const cardRect = rects[i]
         const centerX = cardRect.left + cardRect.width / 2
         const centerY = cardRect.top + cardRect.height / 2
         const distance =
@@ -415,7 +378,7 @@ const GlobalSpotlight = ({
           glowIntensity = (fadeDistance - effectiveDistance) / (fadeDistance - proximity)
         }
 
-        updateCardGlowProperties(card, e.clientX, e.clientY, glowIntensity, spotlightRadius)
+        updateCardGlowProperties(card, cardRect, e.clientX, e.clientY, glowIntensity, spotlightRadius)
       })
 
       gsap.to(spotlightRef.current, {
@@ -460,16 +423,10 @@ const GlobalSpotlight = ({
       document.removeEventListener('mouseleave', handleMouseLeave)
       spotlightRef.current?.parentNode?.removeChild(spotlightRef.current)
     }
-  }, [gridRef, disableAnimations, enabled, spotlightRadius, glowColor])
+  }, [gridRef, disableAnimations, spotlightRadius, glowColor])
 
   return null
 }
-
-const BentoCardGrid = ({ children, gridRef }: { children: ReactNode; gridRef: React.RefObject<HTMLDivElement | null> }) => (
-  <div className="card-grid bento-section" ref={gridRef}>
-    {children}
-  </div>
-)
 
 const useMobileDetection = () => {
   const [isMobile, setIsMobile] = useState(false)
@@ -487,89 +444,79 @@ const useMobileDetection = () => {
 }
 
 interface MagicBentoProps {
-  items?: BentoCardData[]
-  textAutoHide?: boolean
-  enableStars?: boolean
-  enableSpotlight?: boolean
-  enableBorderGlow?: boolean
-  disableAnimations?: boolean
-  spotlightRadius?: number
-  particleCount?: number
-  enableTilt?: boolean
-  glowColor?: string
-  clickEffect?: boolean
-  enableMagnetism?: boolean
-  onItemClick?: (item: BentoCardData, index: number) => void
+  items: BentoCardData[]
+  spotlightRadius: number
+  particleCount: number
+  /** "r, g, b" — used inside rgba(). */
+  glowColor: string
+  onItemClick: (item: BentoCardData, index: number) => void
 }
 
-const MagicBento = ({
-  items = DEFAULT_ITEMS,
-  textAutoHide = true,
-  enableStars = true,
-  enableSpotlight = true,
-  enableBorderGlow = true,
-  disableAnimations = false,
-  spotlightRadius = DEFAULT_SPOTLIGHT_RADIUS,
-  particleCount = DEFAULT_PARTICLE_COUNT,
-  enableTilt = false,
-  glowColor = DEFAULT_GLOW_COLOR,
-  clickEffect = true,
-  enableMagnetism = true,
-  onItemClick,
-}: MagicBentoProps) => {
+const CARD_CLASS = 'magic-bento-card magic-bento-card--text-autohide magic-bento-card--border-glow'
+
+const MagicBento = ({ items, spotlightRadius, particleCount, glowColor, onItemClick }: MagicBentoProps) => {
   const gridRef = useRef<HTMLDivElement>(null)
   const isMobile = useMobileDetection()
-  const shouldDisableAnimations = disableAnimations || isMobile
+  // Card background images are only attached once the grid is near the
+  // viewport, so they don't download (and compete with LCP) on page load.
+  const [nearViewport, setNearViewport] = useState(false)
+
+  useEffect(() => {
+    const grid = gridRef.current
+    if (!grid || nearViewport) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNearViewport(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '600px 0px' }
+    )
+    io.observe(grid)
+    return () => io.disconnect()
+  }, [nearViewport])
 
   return (
     <>
-      {enableSpotlight && (
-        <GlobalSpotlight
-          gridRef={gridRef}
-          disableAnimations={shouldDisableAnimations}
-          enabled={enableSpotlight}
-          spotlightRadius={spotlightRadius}
-          glowColor={glowColor}
-        />
-      )}
+      <GlobalSpotlight
+        gridRef={gridRef}
+        disableAnimations={isMobile}
+        spotlightRadius={spotlightRadius}
+        glowColor={glowColor}
+      />
 
-      <BentoCardGrid gridRef={gridRef}>
+      <div className="card-grid bento-section" ref={gridRef}>
         {items.map((card, index) => {
-          const baseClassName = `magic-bento-card ${textAutoHide ? 'magic-bento-card--text-autohide' : ''} ${enableBorderGlow ? 'magic-bento-card--border-glow' : ''} ${card.image ? 'magic-bento-card--has-image' : ''}`
           const cardStyle = {
             '--glow-color': glowColor,
-            ...(card.image && {
+            ...(card.image && nearViewport && {
               backgroundImage: `url(${card.image})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }),
           } as CSSProperties
-          const handleCardClick = onItemClick ? () => onItemClick(card, index) : undefined
-          const handleCardKeyDown = handleCardClick
-            ? (e: ReactKeyboardEvent) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  handleCardClick()
-                }
-              }
-            : undefined
+          const handleCardClick = () => onItemClick(card, index)
+          const handleCardKeyDown = (e: ReactKeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              handleCardClick()
+            }
+          }
 
-          const cardBody = (
-            <>
+          return (
+            <ParticleCard
+              key={card.title}
+              className={card.image ? `${CARD_CLASS} magic-bento-card--has-image` : CARD_CLASS}
+              style={cardStyle}
+              disableAnimations={isMobile}
+              particleCount={particleCount}
+              glowColor={glowColor}
+              onClick={handleCardClick}
+              onKeyDown={handleCardKeyDown}
+            >
               <div className="magic-bento-card__header">
-                {card.href ? (
-                  <a
-                    href={card.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="magic-bento-card__link"
-                    onClick={e => e.stopPropagation()}
-                  >
-                    {card.linkLabel ?? 'View ↗'}
-                  </a>
-                ) : (
-                  handleCardClick && <span className="magic-bento-card__link">Details ↗</span>
-                )}
+                <span className="magic-bento-card__link">Details ↗</span>
               </div>
               <div className="magic-bento-card__content">
                 <h3 className="magic-bento-card__title">
@@ -578,46 +525,10 @@ const MagicBento = ({
                 </h3>
                 <p className="magic-bento-card__description">{card.description}</p>
               </div>
-            </>
-          )
-
-          if (enableStars) {
-            return (
-              <ParticleCard
-                key={card.title}
-                className={baseClassName}
-                style={cardStyle}
-                disableAnimations={shouldDisableAnimations}
-                particleCount={particleCount}
-                glowColor={glowColor}
-                enableTilt={enableTilt}
-                clickEffect={clickEffect}
-                enableMagnetism={enableMagnetism}
-                onClick={handleCardClick}
-                role={handleCardClick ? 'button' : undefined}
-                tabIndex={handleCardClick ? 0 : undefined}
-                onKeyDown={handleCardKeyDown}
-              >
-                {cardBody}
-              </ParticleCard>
-            )
-          }
-
-          return (
-            <div
-              key={card.title}
-              className={baseClassName}
-              style={cardStyle}
-              onClick={handleCardClick}
-              role={handleCardClick ? 'button' : undefined}
-              tabIndex={handleCardClick ? 0 : undefined}
-              onKeyDown={handleCardKeyDown}
-            >
-              {cardBody}
-            </div>
+            </ParticleCard>
           )
         })}
-      </BentoCardGrid>
+      </div>
     </>
   )
 }

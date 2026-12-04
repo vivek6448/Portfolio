@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { personalInfo } from '../data/portfolioData'
 import { FaMapMarkerAlt, FaEnvelope, FaPhone } from 'react-icons/fa'
 import { W } from './GlowText'
@@ -10,17 +9,11 @@ const infoCards = [
 ]
 
 export const SectionHeading = ({ title, subtitle }: { title: string; subtitle: string }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.5 }}
-    viewport={{ once: true }}
-    className="text-center"
-  >
+  <div className="text-center">
     <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-2">
       <W text={subtitle} className="text-accent" /> <W text={title} />
     </h2>
-  </motion.div>
+  </div>
 )
 
 export default function About() {
@@ -32,16 +25,10 @@ export default function About() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 mt-10 md:mt-12 items-center">
 
           {/* 1 — Bio */}
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="flex flex-col gap-6 order-1"
-          >
+          <div className="flex flex-col gap-6 order-1">
             <p className="text-gray-400 leading-relaxed">
               Full Stack Developer with{' '}
-              <span className="text-accent font-semibold">4.7+ years</span> of experience
+              <span className="text-accent font-semibold">{personalInfo.experience} years</span> of experience
               designing and building secure, scalable, high-performance web and mobile
               applications using React.js, Node.js, React Native, TypeScript, and Redux.
             </p>
@@ -56,16 +43,10 @@ export default function About() {
               and LLM-integrated application development. Strong collaborator in{' '}
               <span className="text-white font-medium">Agile (Scrum)</span> environments.
             </p>
-          </motion.div>
+          </div>
 
           {/* 2 — Info Cards + Resume */}
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="flex flex-col gap-4 order-2"
-          >
+          <div className="flex flex-col gap-4 order-2">
             {infoCards.map(item => (
               <div
                 key={item.label}
@@ -85,7 +66,7 @@ export default function About() {
             >
               Download Resume ↓
             </a>
-          </motion.div>
+          </div>
 
         </div>
       </div>

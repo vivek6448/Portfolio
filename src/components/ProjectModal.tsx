@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { FaGithub, FaExternalLinkAlt, FaTimes } from 'react-icons/fa'
 import type { Project } from '../data/portfolioData'
 
@@ -24,26 +23,18 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
     }
   }, [project, onClose])
 
+  if (!project) return null
+
   return (
-    <AnimatePresence>
-      {project && (
-        <motion.div
+        <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
           onClick={onClose}
           role="dialog"
           aria-modal="true"
           aria-label={project.title}
         >
-          <motion.div
-            className="relative flex w-full max-w-6xl max-h-[92vh] sm:max-h-[680px] flex-col sm:flex-row overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d10]"
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.97 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
+          <div
+            className="relative flex w-full max-w-6xl max-h-[92dvh] sm:max-h-[min(680px,92dvh)] flex-col sm:flex-row overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d10]"
             onClick={e => e.stopPropagation()}
           >
             <button
@@ -55,10 +46,12 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
             </button>
 
             {project.image && (
-              <div className="relative h-56 sm:h-auto sm:w-1/2 w-full shrink-0 overflow-hidden flex items-center justify-center p-4 sm:p-8">
+              <div className="relative h-44 min-[400px]:h-56 sm:h-auto sm:w-1/2 w-full shrink-0 overflow-hidden flex items-center justify-center p-4 sm:p-8">
                 <img
                   src={project.image}
                   alt={`${project.title} preview`}
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-full max-w-full w-auto h-auto rounded-lg object-contain"
                 />
               </div>
@@ -112,9 +105,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                 )}
               </div>
             </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
   )
 }

@@ -1,19 +1,13 @@
 .staggered-menu-wrapper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  z-index: 40;
-  pointer-events: none;
-}
-
-.staggered-menu-wrapper.fixed-wrapper {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 40;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .staggered-menu-header {
@@ -54,13 +48,6 @@
   user-select: none;
 }
 
-.sm-logo-img {
-  display: block;
-  height: 32px;
-  width: auto;
-  object-fit: contain;
-}
-
 .sm-logo-text {
   display: block;
   background: none;
@@ -92,18 +79,12 @@
   border-radius: 4px;
 }
 
-.sm-line:last-of-type {
-  margin-top: 6px;
-}
-
 .sm-toggle-textWrap {
   position: relative;
   display: inline-block;
   height: 1em;
   overflow: hidden;
   white-space: nowrap;
-  width: var(--sm-toggle-width, auto);
-  min-width: var(--sm-toggle-width, auto);
 }
 
 .sm-toggle-textInner {
@@ -147,10 +128,6 @@
   will-change: transform;
 }
 
-.sm-line {
-  display: none !important;
-}
-
 .staggered-menu-panel {
   position: absolute;
   top: 0;
@@ -164,14 +141,13 @@
   flex-direction: column;
   padding: 6em 2em 2em 2em;
   overflow-y: auto;
+  overflow-x: hidden;
   z-index: 10;
   pointer-events: auto;
+  /* Lets menu items size themselves off the panel's width (cqi units) so
+     the longest label (PHILOSOPHY / EXPERIENCE) always fits. */
+  container-type: inline-size;
   opacity: 0;
-}
-
-[data-position='left'] .staggered-menu-panel {
-  right: auto;
-  left: 0;
 }
 
 .sm-prelayers {
@@ -183,11 +159,6 @@
   pointer-events: none;
   z-index: 5;
   opacity: 0;
-}
-
-[data-position='left'] .sm-prelayers {
-  right: auto;
-  left: 0;
 }
 
 .sm-prelayer {
@@ -233,29 +204,9 @@
   flex-wrap: wrap;
 }
 
-.sm-socials-list .sm-socials-link {
-  opacity: 1;
-}
-
-.sm-socials-list:hover .sm-socials-link {
-  opacity: 0.35;
-}
-
-.sm-socials-list:hover .sm-socials-link:hover {
-  opacity: 1;
-}
-
 .sm-socials-link:focus-visible {
   outline: 2px solid var(--sm-accent, #ff0000);
   outline-offset: 3px;
-}
-
-.sm-socials-list:focus-within .sm-socials-link {
-  opacity: 0.35;
-}
-
-.sm-socials-list:focus-within .sm-socials-link:focus-visible {
-  opacity: 1;
 }
 
 .sm-socials-link {
@@ -275,14 +226,6 @@
   color: var(--sm-accent, #ff0000);
 }
 
-.sm-panel-title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #fff;
-  text-transform: uppercase;
-}
-
 .sm-panel-list {
   list-style: none;
   margin: 0;
@@ -296,10 +239,13 @@
   position: relative;
   color: #000;
   font-weight: 600;
-  font-size: 3.5rem;
+  /* ~7.9em is needed for a 10-letter label plus the number gutter below,
+     so 11.5% of the panel's inner width always fits. */
+  --sm-item-size: clamp(1.75rem, 11.5cqi, 3.5rem);
+  font-size: var(--sm-item-size);
   cursor: pointer;
   line-height: 1;
-  letter-spacing: -2px;
+  letter-spacing: -0.035em;
   text-transform: uppercase;
   transition:
     background 0.25s,
@@ -337,17 +283,19 @@
   color: var(--sm-accent, #5227ff);
 }
 
-.sm-panel-list[data-numbering] {
+.sm-panel-list {
   counter-reset: smItem;
 }
 
-.sm-panel-list[data-numbering] .sm-panel-item::after {
+.sm-panel-item::after {
   counter-increment: smItem;
   content: counter(smItem, decimal-leading-zero);
   position: absolute;
   top: 0.1em;
-  right: 2.8em;
-  font-size: 18px;
+  /* Sit just after the word, inside the item's padding-right gutter
+     (1.4 × item font size), at every font size. */
+  left: calc(100% - 1.4 * var(--sm-item-size) + 0.3rem);
+  font-size: clamp(11px, 3.2cqi, 18px);
   font-weight: 400;
   color: var(--sm-accent, #5227ff);
   letter-spacing: 0;
@@ -363,27 +311,21 @@
     right: 0;
   }
 
-  .staggered-menu-wrapper[data-open] .sm-logo-img {
-    filter: invert(100%);
-  }
-
   .staggered-menu-wrapper[data-open] .sm-logo-text {
     color: #000;
   }
 }
 
 @media (max-width: 640px) {
+  .staggered-menu-header {
+    padding: 1.25em;
+  }
+
   .staggered-menu-panel {
-    width: 100%;
-    left: 0;
-    right: 0;
+    padding: 5.5em 1.5em 1.5em 1.5em;
   }
 
-  .staggered-menu-wrapper[data-open] .sm-logo-img {
-    filter: invert(100%);
-  }
-
-  .staggered-menu-wrapper[data-open] .sm-logo-text {
-    color: #000;
+  .sm-panel-list {
+    gap: 0.75rem;
   }
 }
