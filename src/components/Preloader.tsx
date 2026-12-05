@@ -67,6 +67,7 @@ export default function Preloader({ onDone, ready }: { onDone: () => void; ready
       countRef.current = v
       setCount(v)
     }
+    let ramp: { stop: () => void } | null = null
     let finish: { stop: () => void } | null = null
     let fadeTimer = 0
 
@@ -74,6 +75,9 @@ export default function Preloader({ onDone, ready }: { onDone: () => void; ready
       if (finishedRef.current || cancelled) return
       if (!pageLoadedRef.current || !(readyRef.current || forceRef.current)) return
       finishedRef.current = true
+      // Stop the slow ramp first — otherwise it keeps writing its own (lower)
+      // value every frame and the counter jumps back down after hitting 100.
+      ramp?.stop()
       finish = tween(getCount, setCountValue, 100, {
         duration: 1,
         ease: easeOut,
@@ -94,7 +98,7 @@ export default function Preloader({ onDone, ready }: { onDone: () => void; ready
     const alreadyReady = document.readyState === 'complete'
     if (alreadyReady) pageLoadedRef.current = true
 
-    const ramp = tween(getCount, setCountValue, alreadyReady ? 96 : 90, {
+    ramp = tween(getCount, setCountValue, alreadyReady ? 96 : 90, {
       duration: alreadyReady ? 1.2 : 4.2,
       ease: easeOutExpo,
       onComplete: () => tryFinish(),
@@ -116,7 +120,7 @@ export default function Preloader({ onDone, ready }: { onDone: () => void; ready
 
     return () => {
       cancelled = true
-      ramp.stop()
+      ramp?.stop()
       finish?.stop()
       window.removeEventListener('load', onWindowLoad)
       window.clearTimeout(forceTimer)
